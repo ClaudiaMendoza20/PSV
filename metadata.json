@@ -1,0 +1,8 @@
+{
+  "name": "Transcriptor y Analizador de Imágenes a Word",
+  "description": "Analiza imágenes usando IA, realiza transcripción OCR estructurada, permite la edición en tiempo real de campos y la exportación a formato Word (.docx).",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
