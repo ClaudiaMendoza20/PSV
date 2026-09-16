@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <div align="center">
 
 # 📄 PSV FormOCR
@@ -155,3 +156,7 @@ Opciones recomendadas: [Railway](https://railway.app), [Render](https://render.c
 | "No autenticado" al analizar imágenes | Cierra sesión y vuelve a entrar; tu token pudo expirar. |
 | No veo estudios de otros evaluadores | Es intencional: solo el rol Administrador ve todos los estudios (RLS). |
 | Error subiendo imágenes | Verifica que corriste `supabase/schema.sql` completo (crea el bucket `study-images`). |
+=======
+# PSV
+Estudios Socioeconómicos
+>>>>>>> 5e30df595a1a79e1b4194423c56ae82afdffc45e
