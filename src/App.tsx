@@ -316,7 +316,7 @@ export default function App() {
     }
   };
 
-  // TRIGGER REAL DEEP OCR / MULTIMODAL GEMINI SINTACTIC ANALYSIS
+  // TRIGGER REAL DEEP OCR / MULTIMODAL SEMANTIC ANALYSIS (servicio externo de análisis)
   const startAIAnalysis = async () => {
     if (uploadedImages.length === 0) return;
  
@@ -329,7 +329,7 @@ export default function App() {
     const steps = [
       { text: "Decodificando imágenes del lote y extrayendo metadatos binarios...", status: "active" as const },
       { text: "Buscando patrones y ejecutando analizador sintáctico de tablas...", status: "pending" as const },
-      { text: "Llamando al motor inteligente Gemini 2.5 Flash de Google...", status: "pending" as const },
+      { text: "Ejecutando motor de análisis semántico avanzado...", status: "pending" as const },
       { text: "Estructurando datos bajo el formato oficial del Estudio Socioeconómico Laboral...", status: "pending" as const },
       { text: "Finalizando transcripción y previsualización editable interactiva...", status: "pending" as const }
     ];
@@ -696,7 +696,7 @@ export default function App() {
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-400 leading-normal">
-                      El motor inteligente de Google procesa unas <span className="text-white font-semibold">15 segundos por página</span> para decodificar texto manuscrito con resiliencia total.
+                      El motor de análisis procesa unas <span className="text-white font-semibold">15 segundos por página</span> para decodificar texto manuscrito con resiliencia total.
                     </p>
                     <div className="flex justify-between items-center text-[10px] text-slate-500 pt-1 border-t border-slate-900">
                       <span>Equivalente Captura Humana:</span>
