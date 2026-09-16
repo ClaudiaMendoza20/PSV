@@ -3,6 +3,7 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { createClient } from "@supabase/supabase-js";
 import dotenv from "dotenv";
+import { analyzeDocumentImages } from "./server/analysisEngine";
 
 dotenv.config();
 
@@ -50,12 +51,8 @@ async function requireAuth(req: express.Request, res: express.Response, next: ex
 }
 
 /**
- * Endpoint de análisis de documentos.
- *
- * Este servidor NO contiene lógica de inteligencia artificial: solo valida que quien
- * pide el análisis tenga sesión activa (requireAuth) y reenvía la solicitud al servicio
- * externo de análisis (OCR_API_URL), autenticándose con él mediante una clave de
- * servicio (OCR_API_KEY) que nunca sale de este backend.
+ * Endpoint de análisis de documentos. Protegido por sesión de Supabase (requireAuth):
+ * solo un usuario con sesión activa puede pedir un análisis.
  */
 app.post("/api/analyze", requireAuth, async (req, res) => {
   try {
@@ -70,37 +67,12 @@ app.post("/api/analyze", requireAuth, async (req, res) => {
       return;
     }
 
-    const analysisServiceUrl = process.env.OCR_API_URL;
-    const analysisServiceKey = process.env.OCR_API_KEY;
-
-    if (!analysisServiceUrl || !analysisServiceKey) {
-      res.status(500).json({
-        error: "El servicio de análisis de documentos no está configurado (OCR_API_URL / OCR_API_KEY).",
-      });
-      return;
-    }
-
-    const upstream = await fetch(`${analysisServiceUrl.replace(/\/$/, "")}/analizar`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": analysisServiceKey,
-      },
-      body: JSON.stringify({ images, customPrompt }),
-    });
-
-    const data = await upstream.json();
-
-    if (!upstream.ok) {
-      res.status(upstream.status).json(data);
-      return;
-    }
-
-    res.json(data);
+    const result = await analyzeDocumentImages(images, customPrompt);
+    res.json(result);
   } catch (error: any) {
     console.error("Error en /api/analyze:", error);
-    res.status(502).json({
-      error: "No se pudo completar el análisis del documento.",
+    res.status(500).json({
+      error: "Ocurrió un error al procesar las imágenes.",
       details: error.message,
     });
   }

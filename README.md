@@ -16,15 +16,9 @@ acceso por roles (Administrador / Evaluador).
 |-----------------|----------------------------------------------------------|
 | Frontend        | React 19 + Vite + TailwindCSS 4 + Framer Motion           |
 | Backend         | Node.js + Express (sirve la API y la app compilada)       |
-| Análisis de documentos | Servicio externo independiente ([`psv-ocr-api`](../psv-ocr-api)), repositorio y despliegue aparte |
+| Análisis de documentos | Motor de análisis aislado en `server/analysisEngine.ts` (mismo proceso, mismo repo) |
 | Base de datos   | Supabase (PostgreSQL + Auth + Row Level Security + Storage) |
 | Exportación     | `docx`, `jspdf` + `html2canvas`                            |
-
-> Este backend **no contiene lógica de análisis de documentos**: solo valida la sesión del
-> usuario y reenvía la solicitud al servicio externo configurado en `OCR_API_URL`,
-> autenticándose con una clave de servicio (`OCR_API_KEY`). El servicio de análisis vive en
-> su propio repositorio ([`psv-ocr-api`](../psv-ocr-api)) y se despliega de forma
-> completamente independiente.
 
 ## 📁 Estructura del proyecto
 
@@ -50,20 +44,7 @@ acceso por roles (Administrador / Evaluador).
 - Una API key de [Google AI Studio](https://aistudio.google.com/apikey) (Gemini)
 - [Visual Studio Code](https://code.visualstudio.com) y [Git](https://git-scm.com)
 
-### 2. Levantar el servicio de análisis de documentos (repo aparte)
-Este proyecto necesita `psv-ocr-api` corriendo para poder analizar imágenes. Es un
-repositorio totalmente independiente:
-
-```bash
-cd ../psv-ocr-api
-npm install
-cp .env.example .env   # llena tu clave del motor de IA + una clave de servicio (OCR_API_KEY)
-npm run dev             # corre en http://localhost:4000
-```
-
-Consulta el `README.md` de ese proyecto para más detalle (deploy, endpoint, etc.).
-
-### 3. Crear el proyecto en Supabase
+### 2. Crear el proyecto en Supabase
 1. Entra a [supabase.com](https://supabase.com) → **New project**.
 2. Cuando esté listo, ve a **SQL Editor → New query**.
 3. Copia y pega **todo** el contenido de [`supabase/schema.sql`](./supabase/schema.sql) y dale **Run**.
@@ -74,7 +55,7 @@ Consulta el `README.md` de ese proyecto para más detalle (deploy, endpoint, etc
    - `anon public` key
    - `service_role` key (⚠️ secreta, nunca la subas a GitHub)
 
-### 4. Clonar y configurar el proyecto principal localmente
+### 3. Clonar y configurar el proyecto localmente
 
 ```bash
 git clone <URL-DE-TU-REPO-EN-GITHUB>
@@ -86,27 +67,23 @@ cp .env.example .env
 Abre `.env` en VS Code y llena los valores:
 
 ```env
+GEMINI_API_KEY="tu_clave_de_ia"
 SUPABASE_URL="https://TU-PROYECTO.supabase.co"
 SUPABASE_SERVICE_ROLE_KEY="tu_service_role_key"
-OCR_API_URL="http://localhost:4000"
-OCR_API_KEY="la_misma_clave_que_pusiste_en_psv-ocr-api"
 VITE_SUPABASE_URL="https://TU-PROYECTO.supabase.co"
 VITE_SUPABASE_ANON_KEY="tu_anon_public_key"
 ```
 
-⚠️ `OCR_API_KEY` debe ser **idéntica** en ambos proyectos (`psv-formocr` y `psv-ocr-api`) —
-es el secreto que conecta a los dos servicios entre sí.
-
-### 5. Ejecutar en desarrollo
+### 4. Ejecutar en desarrollo
 
 ```bash
 npm run dev
 ```
 
-Abre `http://localhost:3000` (con `psv-ocr-api` corriendo en el `4000`). Crea tu primera
-cuenta desde el botón **"Crear Cuenta"** (queda con rol `user` / Evaluador).
+Abre `http://localhost:3000`. Crea tu primera cuenta desde el botón **"Crear Cuenta"**
+(queda con rol `user` / Evaluador).
 
-### 6. Convertirte en Administrador
+### 5. Convertirte en Administrador
 Por seguridad, ningún usuario puede darse el rol de admin desde la app. Hazlo una sola vez
 desde Supabase → **SQL Editor**:
 
@@ -145,8 +122,8 @@ Opciones recomendadas: [Railway](https://railway.app), [Render](https://render.c
 1. Conecta tu repositorio de GitHub al servicio elegido.
 2. Comando de build: `npm run build`
 3. Comando de inicio: `npm start`
-4. Variables de entorno: copia las mismas variables de tu `.env` (`SUPABASE_URL`,
-   `SUPABASE_SERVICE_ROLE_KEY`, `OCR_API_URL`, `OCR_API_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
+4. Variables de entorno: copia las mismas de tu `.env` (`GEMINI_API_KEY`, `SUPABASE_URL`,
+   `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
 5. En Supabase → **Authentication → URL Configuration**, agrega la URL pública que te dé tu
    proveedor de hosting como "Redirect URL" permitida.
 
@@ -157,7 +134,7 @@ Opciones recomendadas: [Railway](https://railway.app), [Render](https://render.c
   el Administrador ve todos. Esto se aplica a nivel de base de datos, no solo en la interfaz.
 - El endpoint `/api/analyze` exige un token de sesión válido, así nadie externo puede
   usar tu servicio de análisis.
-- La `service_role key` de Supabase y `OCR_API_KEY` viven **solo en el backend**; el
+- La `service_role key` de Supabase y `GEMINI_API_KEY` viven **solo en el backend**; el
   navegador nunca las recibe.
 - Las imágenes de los estudios se guardan en un bucket **privado** de Storage (URLs firmadas
   con expiración de 1 hora), no público.
