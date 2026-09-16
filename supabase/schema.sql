@@ -24,13 +24,24 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+-- Función auxiliar para saber si el usuario actual es admin, SIN volver a pasar por RLS
+-- (evita la recursión infinita de consultar "profiles" desde dentro de su propia política).
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1 from public.profiles where id = auth.uid() and role = 'admin'
+  );
+$$;
+
 -- Cada quien puede ver su propio perfil; los admins ven todos
 create policy "profiles_select_own_or_admin"
   on public.profiles for select
-  using (
-    auth.uid() = id
-    or exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  );
+  using (auth.uid() = id or public.is_admin());
 
 create policy "profiles_update_own"
   on public.profiles for update
@@ -83,7 +94,7 @@ create policy "studies_select_own_or_admin"
   on public.studies for select
   using (
     owner_id = auth.uid()
-    or exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
+    or public.is_admin()
   );
 
 create policy "studies_insert_own"
@@ -94,14 +105,14 @@ create policy "studies_update_own_or_admin"
   on public.studies for update
   using (
     owner_id = auth.uid()
-    or exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
+    or public.is_admin()
   );
 
 create policy "studies_delete_own_or_admin"
   on public.studies for delete
   using (
     owner_id = auth.uid()
-    or exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
+    or public.is_admin()
   );
 
 -- Mantiene updated_at al día automáticamente
@@ -143,7 +154,7 @@ create policy "audit_logs_insert_own"
 create policy "audit_logs_select_admin"
   on public.audit_logs for select
   using (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
+    public.is_admin()
   );
 
 -- ----------------------------------------------------------------------------
@@ -162,7 +173,7 @@ create policy "study_images_admin_read"
   on storage.objects for select
   using (
     bucket_id = 'study-images'
-    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
+    and public.is_admin()
   );
 
 -- ============================================================================
